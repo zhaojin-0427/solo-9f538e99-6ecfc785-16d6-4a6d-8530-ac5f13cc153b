@@ -7,5 +7,13 @@ services:
       # 生产部署时请改为随机长字符串（用于会话签名）
       SECRET_KEY: ${SECRET_KEY:-printshop-dev-secret}
     volumes:
+      # 沿用原 SQLite 卷：数据库固定在容器内 /app/data/printshop.db，
+      # 对应宿主机 ./data/printshop.db（PRINTSHOP_DB 由 Dockerfile 设定）。
       - ./data:/app/data
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/blocks', timeout=5)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s

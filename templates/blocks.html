@@ -41,6 +41,7 @@
 
     {% if pending %}
     <h3 class="warn">待复核（已从展签撤下）</h3>
+    <p class="hint">点「复核」将按入库时的印版与观测重新判定：仍确定该先后才恢复原条目；资料已变会提示重试。若条目已被其他窗口移除，复核时会明确提示。</p>
     <ul class="pending">
       {% for e in pending %}
       <li>
@@ -48,6 +49,7 @@
         <em>{{ e.reason }}</em>
         <span class="ops">
           <form method="post" action="{{ url_for('review_entry', eid=e.id) }}">
+            <input type="hidden" name="state_rev" value="{{ state_rev }}">
             <button type="submit" class="linklike">复核</button>
           </form>
           <form method="post" action="{{ url_for('dismiss_entry', eid=e.id) }}">

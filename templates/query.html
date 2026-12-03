@@ -35,8 +35,10 @@
       <form method="post" action="{{ url_for('collect_label') }}">
         <input type="hidden" name="a_id" value="{{ first.id }}">
         <input type="hidden" name="b_id" value="{{ second.id }}">
+        <input type="hidden" name="state_rev" value="{{ state_rev }}">
         <button type="submit">收进展签</button>
       </form>
+      <p class="hint">收录以<strong>入库时</strong>的印版与观测为准：若另一窗口在此期间改动了资料，服务器会重新判定，结论不再成立时提示刷新重试；同一先后并发收录只保留一条。</p>
     </div>
     {% elif result.status == 'undetermined' %}
     <div class="conclusion">

@@ -3,4 +3,7 @@ data
 __pycache__
 *.pyc
 .pytest_cache
+.venv
+.pylibs
 tests
+FIX_REPORT.md
