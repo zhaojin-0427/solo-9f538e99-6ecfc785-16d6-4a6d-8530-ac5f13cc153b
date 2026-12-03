@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}印版编辑 · 套色版画印序管理{% endblock %}
+{% block content %}
+<div class="cols">
+  <section class="panel">
+    <h2>印版（{{ blocks|length }}/{{ max_blocks }}）</h2>
+    {% if blocks %}
+    <table>
+      <tr><th></th><th>版名</th><th>墨色</th><th>着墨格</th><th></th></tr>
+      {% for b in blocks %}
+      <tr class="{{ 'sel-row' if sel and b.id == sel.id else '' }}">
+        <td><span class="swatch" style="background:{{ b.hex }}"></span></td>
+        <td>{{ b.name }}</td>
+        <td>{{ b.color }}</td>
+        <td>{{ b.cells|length }}</td>
+        <td class="ops">
+          <a href="{{ url_for('blocks_page', selected=b.id) }}">编辑</a>
+          <form method="post" action="{{ url_for('delete_block', bid=b.id) }}"
+                onsubmit="return confirm('删除印版「{{ b.name }}」？相关展签结论将被撤下。')">
+            <button type="submit" class="linklike">删除</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <p class="hint">尚未录入印版。</p>
+    {% endif %}
+
+    {% if blocks|length < max_blocks %}
+    <h3>录入新印版</h3>
+    <form method="post" action="{{ url_for('add_block') }}" class="inline-form">
+      <input name="name" placeholder="版名（可空，自动编号）" maxlength="40">
+      <input name="color" placeholder="墨色，如：赭石" required maxlength="40">
+      <input type="color" name="hex" value="#888888" title="展示色">
+      <button type="submit">录入</button>
+    </form>
+    {% else %}
+    <p class="hint">已达 {{ max_blocks }} 块上限。</p>
+    {% endif %}
+
+    {% if pending %}
+    <h3 class="warn">待复核（已从展签撤下）</h3>
+    <ul class="pending">
+      {% for e in pending %}
+      <li>
+        <span>《{{ e.a_name }}》（{{ e.a_color }}）先于《{{ e.b_name }}》（{{ e.b_color }}）印刷</span>
+        <em>{{ e.reason }}</em>
+        <span class="ops">
+          <form method="post" action="{{ url_for('review_entry', eid=e.id) }}">
+            <button type="submit" class="linklike">复核</button>
+          </form>
+          <form method="post" action="{{ url_for('dismiss_entry', eid=e.id) }}">
+            <button type="submit" class="linklike">移除</button>
+          </form>
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+
+  {% if sel %}
+  <section class="panel">
+    <h2>着墨位置 · {{ sel.name }}</h2>
+    <form method="post" action="{{ url_for('update_block', bid=sel.id) }}" class="inline-form">
+      <input name="name" value="{{ sel.name }}" required maxlength="40">
+      <input name="color" value="{{ sel.color }}" required maxlength="40">
+      <input type="color" name="hex" value="{{ sel.hex }}" title="展示色">
+      <button type="submit">保存</button>
+    </form>
+    <p class="hint">
+      点击方格切换着墨（{{ sel.name }} 着墨 <span id="cell-count">{{ sel.cells|length }}</span> 格）。
+      灰格为其他版着墨处；带色框的格子是已有观测的位置（当前共 {{ obs_count }} 个观测格）。
+    </p>
+    <div class="grid" id="paint-grid" data-block="{{ sel.id }}">
+      {% for c in cells %}
+      <div class="{{ c.cls }}" data-x="{{ c.x }}" data-y="{{ c.y }}"
+           data-other="{{ c.other }}" style="{{ c.style }}" title="{{ c.title }}"></div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+
+{% if sel %}
+<script>
+const SEL_HEX = {{ sel.hex|tojson }};
+const grid = document.getElementById('paint-grid');
+const counter = document.getElementById('cell-count');
+grid.addEventListener('click', async (ev) => {
+  const c = ev.target.closest('.cell');
+  if (!c) return;
+  const res = await fetch(`/blocks/${grid.dataset.block}/toggle_cell`, {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({x: +c.dataset.x, y: +c.dataset.y})
+  });
+  const data = await res.json();
+  if (!data.ok) { alert(data.msg); location.reload(); return; }
+  c.classList.toggle('inked', data.inked);
+  c.style.background = data.inked ? SEL_HEX
+                                  : (c.dataset.other === '1' ? '#e3e3e3' : '#ffffff');
+  counter.textContent = +counter.textContent + (data.inked ? 1 : -1);
+});
+</script>
+{% endif %}
+{% endblock %}

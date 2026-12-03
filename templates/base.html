@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}套色版画印序管理{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <h1>套色版画印序管理</h1>
+  <nav>
+    <a href="{{ url_for('blocks_page') }}">印版编辑</a>
+    <a href="{{ url_for('observe_page') }}">成品观测</a>
+    <a href="{{ url_for('query_page') }}">印序查询</a>
+    <a href="{{ url_for('label_page') }}">展签</a>
+  </nav>
+</header>
+{% with msgs = get_flashed_messages() %}
+  {% if msgs %}
+  <ul class="flash">
+    {% for m in msgs %}<li>{{ m }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+{% endwith %}
+<main>
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

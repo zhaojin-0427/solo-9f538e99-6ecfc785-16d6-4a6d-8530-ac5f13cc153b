@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}成品观测 · 套色版画印序管理{% endblock %}
+{% block content %}
+<section class="panel">
+  <h2>成品格图观测</h2>
+  {% if palette %}
+  <p class="hint">
+    先选墨色再点格子即点记；对已标格子点另一色即改色；选「擦除」再点格子可擦除。
+    未标的格子不参与判断。灰格表示有版着墨，白格表示无版着墨。
+    当前共 <span id="obs-count">{{ obs_count }}</span> 个观测格。
+  </p>
+  <div class="palette" id="palette">
+    {% for label, hexv in palette.items() %}
+    <button type="button" class="pal-btn" data-color="{{ label }}" data-hex="{{ hexv }}">
+      <span class="swatch" style="background:{{ hexv }}"></span>{{ label }}
+    </button>
+    {% endfor %}
+    <button type="button" class="pal-btn eraser" data-color="">擦除</button>
+  </div>
+  <p class="hint">当前：<span id="mode">未选择</span></p>
+  <div class="grid" id="obs-grid">
+    {% for c in cells %}
+    <div class="{{ c.cls }}" data-x="{{ c.x }}" data-y="{{ c.y }}"
+         data-any="{{ c.any }}" style="{{ c.style }}" title="{{ c.title }}"></div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="hint">请先在「印版编辑」页录入印版，再按墨色点记观测。</p>
+  {% endif %}
+</section>
+
+{% if palette %}
+<script>
+const PALETTE = {{ palette|tojson }};
+let current;   // undefined=未选择；null=擦除；{color, hex}=点记墨色
+const modeEl = document.getElementById('mode');
+const countEl = document.getElementById('obs-count');
+document.getElementById('palette').addEventListener('click', (ev) => {
+  const btn = ev.target.closest('.pal-btn');
+  if (!btn) return;
+  document.querySelectorAll('.pal-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  current = btn.dataset.color ? {color: btn.dataset.color, hex: btn.dataset.hex} : null;
+  modeEl.textContent = current ? `点记：${current.color}` : '擦除';
+});
+document.getElementById('obs-grid').addEventListener('click', async (ev) => {
+  const c = ev.target.closest('.cell');
+  if (!c || current === undefined) return;
+  const wasObs = c.classList.contains('obs');
+  if (current === null && !wasObs) return;   // 无观测可擦
+  let url, body;
+  if (current) {
+    url = '/observe/set';
+    body = {x: +c.dataset.x, y: +c.dataset.y, color: current.color};
+  } else {
+    url = '/observe/erase';
+    body = {x: +c.dataset.x, y: +c.dataset.y};
+  }
+  const res = await fetch(url, {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body)
+  });
+  const data = await res.json();
+  if (!data.ok) { alert(data.msg); location.reload(); return; }
+  if (current) {
+    c.classList.add('obs');
+    c.style.background = current.hex;
+    countEl.textContent = +countEl.textContent + (wasObs ? 0 : 1);
+  } else {
+    c.classList.remove('obs');
+    c.style.background = c.dataset.any === '1' ? '#f0f0f0' : '#ffffff';
+    countEl.textContent = +countEl.textContent - 1;
+  }
+});
+</script>
+{% endif %}
+{% endblock %}

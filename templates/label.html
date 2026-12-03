@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}展签 · 套色版画印序管理{% endblock %}
+{% block content %}
+<section class="panel plaque">
+  <h2>展签 · 印序说明</h2>
+  {% if entries %}
+  <ol class="label-list">
+    {% for e in entries %}
+    <li>
+      《{{ e.a_name }}》（{{ e.a_color }}）先于《{{ e.b_name }}》（{{ e.b_color }}）印刷。
+      <span class="meta">收录于 {{ e.created_at }}</span>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="hint">展签暂无结论。可在「印序查询」页查询两块版的先后并收进展签。</p>
+  {% endif %}
+  {% if pending_count %}
+  <p class="warn">有 {{ pending_count }} 条结论已被撤下，请在「印版编辑」页复核。</p>
+  {% endif %}
+</section>
+{% endblock %}

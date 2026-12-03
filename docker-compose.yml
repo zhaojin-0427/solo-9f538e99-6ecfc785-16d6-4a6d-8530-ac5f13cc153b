@@ -1,0 +1,11 @@
+services:
+  printshop:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      # 生产部署时请改为随机长字符串（用于会话签名）
+      SECRET_KEY: ${SECRET_KEY:-printshop-dev-secret}
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped

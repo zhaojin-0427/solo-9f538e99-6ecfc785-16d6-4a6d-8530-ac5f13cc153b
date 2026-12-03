@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}印序查询 · 套色版画印序管理{% endblock %}
+{% block content %}
+<section class="panel">
+  <h2>印序查询</h2>
+  {% if blocks|length >= 2 %}
+  <form method="get" action="{{ url_for('query_page') }}" class="inline-form">
+    <select name="a">
+      {% for b in blocks %}
+      <option value="{{ b.id }}" {{ 'selected' if a_id == b.id else '' }}>{{ b.name }}（{{ b.color }}）</option>
+      {% endfor %}
+    </select>
+    <select name="b">
+      {% for b in blocks %}
+      <option value="{{ b.id }}" {{ 'selected' if (b_id == b.id) or (b_id is none and loop.index == 2) else '' }}>{{ b.name }}（{{ b.color }}）</option>
+      {% endfor %}
+    </select>
+    <button type="submit">查询先后</button>
+  </form>
+
+  {% if result %}
+    {% if result.status == 'same' %}
+    <p class="warn">请选择两块不同的印版。</p>
+    {% elif result.status == 'missing' %}
+    <p class="warn">所选印版不存在。</p>
+    {% elif result.status == 'unsat' %}
+    <p class="warn">当前观测下不存在相符印序（请检查观测与印版）。</p>
+    {% elif result.status == 'timeout' %}
+    <p class="warn">印序校验超时，请简化后重试。</p>
+    {% elif result.status in ('a_first', 'b_first') %}
+      {% set first = result.a if result.status == 'a_first' else result.b %}
+      {% set second = result.b if result.status == 'a_first' else result.a %}
+    <div class="conclusion">
+      <p>在全部符合观测的印序中，<strong>《{{ first.name }}》（{{ first.color }}）都先于《{{ second.name }}》（{{ second.color }}）印刷</strong>。</p>
+      <form method="post" action="{{ url_for('collect_label') }}">
+        <input type="hidden" name="a_id" value="{{ first.id }}">
+        <input type="hidden" name="b_id" value="{{ second.id }}">
+        <button type="submit">收进展签</button>
+      </form>
+    </div>
+    {% elif result.status == 'undetermined' %}
+    <div class="conclusion">
+      <p><strong>《{{ result.a.name }}》与《{{ result.b.name }}》的先后不能确定。</strong>以下两条完整印序先后相反，且都符合当前观测：</p>
+      <div class="orders">
+        <div>
+          <h3>印序甲（{{ result.a.name }} 先于 {{ result.b.name }}）</h3>
+          <ol>
+            {% for b in result.order_ab %}
+            <li><span class="swatch" style="background:{{ b.hex }}"></span>{{ b.name }}（{{ b.color }}）</li>
+            {% endfor %}
+          </ol>
+        </div>
+        <div>
+          <h3>印序乙（{{ result.b.name }} 先于 {{ result.a.name }}）</h3>
+          <ol>
+            {% for b in result.order_ba %}
+            <li><span class="swatch" style="background:{{ b.hex }}"></span>{{ b.name }}（{{ b.color }}）</li>
+            {% endfor %}
+          </ol>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  {% endif %}
+  {% else %}
+  <p class="hint">至少需要两块印版才能查询先后，请先到「印版编辑」页录入。</p>
+  {% endif %}
+</section>
+{% endblock %}
